@@ -1,0 +1,1253 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  Search, ShoppingBag, Menu, X, ChevronRight, ChevronLeft, Plus, Minus,
+  Instagram, Twitter, Facebook, Mail, ArrowRight, Cpu, Shirt, Armchair,
+  BookOpen, Watch, Check, MapPin, Phone
+} from "lucide-react";
+
+/* ---------------------------------------------------------
+   STOCKROOM — a general store, carefully kept.
+   Design tokens
+--------------------------------------------------------- */
+const COLOR = {
+  ink: "#1E2A2A",
+  ink2: "#293938",
+  paper: "#EFEAE0",
+  paperDark: "#E4DDCC",
+  rule: "#CBC0A8",
+  ochre: "#B8863B",
+  ochreDark: "#96702E",
+  moss: "#5C6B4F",
+  text: "#241F19",
+  muted: "#6E6459",
+  white: "#FBF9F4",
+};
+
+const FONTS = `
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Work+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+`;
+
+/* ---------------------------------------------------------
+   Catalog data
+--------------------------------------------------------- */
+const CATEGORY_META = {
+  Electronics: { code: "E", icon: Cpu, blurb: "Tools for signal and sound", image: "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=900&q=80&auto=format&fit=crop" },
+  Clothing: { code: "C", icon: Shirt, blurb: "Cut for daily wear", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&q=80&auto=format&fit=crop" },
+  Furniture: { code: "F", icon: Armchair, blurb: "Built to be lived with", image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900&q=80&auto=format&fit=crop" },
+  Books: { code: "B", icon: BookOpen, blurb: "Bound and worth keeping", image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=900&q=80&auto=format&fit=crop" },
+  Accessories: { code: "A", icon: Watch, blurb: "The small finishing details", image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&q=80&auto=format&fit=crop" },
+};
+
+const RAW_PRODUCTS = [
+  // Electronics
+  { name: "Analog-Dial Desk Speaker", category: "Electronics", price: 128, desc: "A compact walnut-cased speaker with an analog volume dial and a warm, room-filling tone.", image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=900&q=80&auto=format&fit=crop", details: ["10W driver, walnut housing", "Bluetooth 5.2 + 3.5mm input", "USB-C charging, 14hr battery"] },
+  { name: "Fieldstone Wireless Headphones", category: "Electronics", price: 189, desc: "Over-ear headphones with a matte-finish shell and a fold-flat hinge for travel.", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&q=80&auto=format&fit=crop", details: ["Active noise cancellation", "30-hour battery life", "Memory-foam ear cushions"] },
+  { name: "Ledger Mechanical Keyboard", category: "Electronics", price: 145, desc: "A quiet-switch keyboard with a machined aluminum frame and a low, even keystroke.", image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=900&q=80&auto=format&fit=crop", details: ["Hot-swappable switches", "Aluminum top plate", "USB-C, detachable cable"] },
+  { name: "Traveler's Compact Camera", category: "Electronics", price: 340, desc: "A pocketable point-and-shoot with a fast lens, built for grab-and-go days.", image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=900&q=80&auto=format&fit=crop", details: ["24MP sensor", "f/1.8 fixed lens", "Weighs 210g"] },
+  { name: "Bedside Charging Dock", category: "Electronics", price: 62, desc: "A single-block dock that charges phone, watch, and earbuds without the cable tangle.", image: "https://images.unsplash.com/photo-1583394293214-28ded15ee548?w=900&q=80&auto=format&fit=crop", details: ["3-in-1 charging", "15W max output", "Soft-touch base"] },
+  { name: "Portable Turntable", category: "Electronics", price: 210, desc: "A briefcase-style turntable with built-in speakers, ready to play anywhere.", image: "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=900&q=80&auto=format&fit=crop", details: ["Belt-drive, 33/45/78 RPM", "Built-in stereo speakers", "Bluetooth output"] },
+
+  // Clothing
+  { name: "Heavy Cotton Field Jacket", category: "Clothing", price: 148, desc: "An unlined jacket in brushed cotton twill, made to soften and fade with wear.", image: "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=900&q=80&auto=format&fit=crop", details: ["100% cotton twill", "Corozo buttons", "Made to be worn in"] },
+  { name: "Wool Crew Sweater", category: "Clothing", price: 96, desc: "A mid-weight crewneck knit from lambswool, cut with a relaxed body.", image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=900&q=80&auto=format&fit=crop", details: ["Lambswool knit", "Ribbed cuff and hem", "Machine washable, cold"] },
+  { name: "Oxford Weave Shirt", category: "Clothing", price: 78, desc: "A straightforward button-down in a breathable oxford weave.", image: "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=900&q=80&auto=format&fit=crop", details: ["Oxford cotton", "Mother-of-pearl buttons", "Regular fit"] },
+  { name: "Selvedge Straight Jean", category: "Clothing", price: 132, desc: "A straight-leg jean in selvedge denim that breaks in to fit the wearer.", image: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=900&q=80&auto=format&fit=crop", details: ["14oz selvedge denim", "Straight leg, mid rise", "Unwashed, will fade naturally"] },
+  { name: "Waxed Canvas Work Pant", category: "Clothing", price: 118, desc: "A durable, weather-resistant pant built for outdoor work and long days.", image: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=900&q=80&auto=format&fit=crop", details: ["Waxed canvas shell", "Reinforced knees", "Relaxed fit"] },
+  { name: "Merino Base Layer", category: "Clothing", price: 68, desc: "A featherweight merino tee that regulates temperature in any season.", image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=900&q=80&auto=format&fit=crop", details: ["100% merino wool", "Odor resistant", "Fits close to the body"] },
+
+  // Furniture
+  { name: "Low Oak Lounge Chair", category: "Furniture", price: 480, desc: "A low-slung lounge chair in solid oak with a woven seat, made for long afternoons.", image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=900&q=80&auto=format&fit=crop", details: ["Solid oak frame", "Hand-woven paper cord seat", "Assembly required, tools included"] },
+  { name: "Three-Seat Linen Sofa", category: "Furniture", price: 1180, desc: "A boxy, deep-seated sofa upholstered in a heavy linen blend.", image: "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=900&q=80&auto=format&fit=crop", details: ["Kiln-dried hardwood frame", "Removable linen-blend covers", "High-density foam cushions"] },
+  { name: "Turned-Leg Side Table", category: "Furniture", price: 210, desc: "A small side table with a hand-turned leg profile and a single drawer.", image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=900&q=80&auto=format&fit=crop", details: ["Solid ash", "One soft-close drawer", "18\" diameter top"] },
+  { name: "Articulating Task Lamp", category: "Furniture", price: 145, desc: "A counterweighted task lamp with a full range of motion and a warm, even light.", image: "https://images.unsplash.com/photo-1519710164239-da123dc03ef4?w=900&q=80&auto=format&fit=crop", details: ["Adjustable color temperature", "Cast-iron base", "Touch dimmer"] },
+  { name: "Ladder Bookshelf", category: "Furniture", price: 320, desc: "A leaning ladder shelf in blackened steel and oak, for rooms without wall space.", image: "https://images.unsplash.com/photo-1594620302200-9a762244a156?w=900&q=80&auto=format&fit=crop", details: ["Leans against wall, no mounting", "5 oak shelves", "Blackened steel frame"] },
+  { name: "Rush-Seat Dining Chair", category: "Furniture", price: 165, desc: "A dining chair with a hand-woven rush seat and a slightly bowed back rail.", image: "https://images.unsplash.com/photo-1503602642458-232111445657?w=900&q=80&auto=format&fit=crop", details: ["Solid beech frame", "Hand-woven rush seat", "Sold individually"] },
+
+  // Books
+  { name: "Field Notes on Craft", category: "Books", price: 32, desc: "A collection of essays on working with hands, tools, and patience.", image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=900&q=80&auto=format&fit=crop", details: ["Hardcover, 312 pages", "Stitched binding", "Printed on uncoated stock"] },
+  { name: "An Atlas of Quiet Places", category: "Books", price: 38, desc: "A cartographer's survey of the world's least-visited corners, illustrated in full.", image: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=900&q=80&auto=format&fit=crop", details: ["Hardcover, 240 pages", "40 fold-out maps", "Cloth-bound cover"] },
+  { name: "The Slow Kitchen", category: "Books", price: 34, desc: "A recipe collection built around one-pot meals and unhurried cooking.", image: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=900&q=80&auto=format&fit=crop", details: ["Paperback, 268 pages", "120 recipes", "Includes seasonal index"] },
+  { name: "Letters on Solitude", category: "Books", price: 24, desc: "A short volume of correspondence on distance, patience, and being alone well.", image: "https://images.unsplash.com/photo-1476275466078-4007374efbbe?w=900&q=80&auto=format&fit=crop", details: ["Paperback, 156 pages", "Translated edition", "Introduction by the editor"] },
+  { name: "A History of Small Tools", category: "Books", price: 44, desc: "An illustrated survey of hand tools and the trades that shaped them.", image: "https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=900&q=80&auto=format&fit=crop", details: ["Hardcover, 288 pages", "Full-color plates", "Glossary included"] },
+  { name: "Nightwatch: Stories", category: "Books", price: 27, desc: "A story collection following characters who work while the rest of the city sleeps.", image: "https://images.unsplash.com/photo-1524578271613-d550eacf6090?w=900&q=80&auto=format&fit=crop", details: ["Paperback, 204 pages", "First edition", "12 short stories"] },
+
+  // Accessories
+  { name: "Waxed Canvas Tote", category: "Accessories", price: 88, desc: "A hard-wearing tote in waxed canvas with leather straps that darken with age.", image: "https://images.unsplash.com/photo-1591561954557-26941169b49e?w=900&q=80&auto=format&fit=crop", details: ["Waxed 18oz canvas", "Full-grain leather straps", "Interior pocket"] },
+  { name: "Brass-Cased Field Watch", category: "Accessories", price: 240, desc: "A simple three-hand watch in a brushed brass case with a canvas strap.", image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=900&q=80&auto=format&fit=crop", details: ["Brushed brass case, 38mm", "Sapphire crystal", "Water resistant to 50m"] },
+  { name: "Horn-Rimmed Reading Glasses", category: "Accessories", price: 54, desc: "Lightweight acetate frames with a slight taper, for reading and screens alike.", image: "https://images.unsplash.com/photo-1577803645773-f96470509666?w=900&q=80&auto=format&fit=crop", details: ["Acetate frame", "Anti-reflective coating", "Comes with a soft case"] },
+  { name: "Full-Grain Leather Belt", category: "Accessories", price: 72, desc: "A single-piece belt in vegetable-tanned leather with a solid brass buckle.", image: "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=900&q=80&auto=format&fit=crop", details: ["Vegetable-tanned leather", "Solid brass buckle", "1.25\" width"] },
+  { name: "Canvas Camera Strap", category: "Accessories", price: 36, desc: "A padded camera strap in cotton canvas with leather ends, sold in two lengths.", image: "https://images.unsplash.com/photo-1613487957143-16b18a4be0fc?w=900&q=80&auto=format&fit=crop", details: ["Cotton canvas, leather ends", "Quick-release fittings", "Two length options"] },
+  { name: "Wool Felt Wide-Brim Hat", category: "Accessories", price: 98, desc: "A wide-brim hat pressed from 100% wool felt, shaped by hand.", image: "https://images.unsplash.com/photo-1521369909029-2afed882baee?w=900&q=80&auto=format&fit=crop", details: ["100% wool felt", "Grosgrain ribbon band", "Hand-shaped brim"] },
+];
+
+const PRODUCTS = (() => {
+  const counters = {};
+  return RAW_PRODUCTS.map((p, i) => {
+    const code = CATEGORY_META[p.category].code;
+    counters[p.category] = (counters[p.category] || 0) + 1;
+    return {
+      ...p,
+      id: `${code}-${String(counters[p.category]).padStart(3, "0")}`,
+      idx: i,
+      featured: [0, 7, 14, 24].includes(i),
+    };
+  });
+})();
+
+const formatPrice = (n) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+/* ---------------------------------------------------------
+   Small building blocks
+--------------------------------------------------------- */
+function Stamp({ children, style }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        border: `1px solid ${COLOR.ochre}`,
+        color: COLOR.ochreDark,
+        borderRadius: 999,
+        padding: "3px 11px",
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: 11,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        transform: "rotate(-2deg)",
+        whiteSpace: "nowrap",
+        ...style,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Media({ src, alt, category, className, style }) {
+  const [broken, setBroken] = useState(false);
+  const meta = CATEGORY_META[category] || {};
+  const Icon = meta.icon || Cpu;
+  if (broken) {
+    return (
+      <div
+        className={className}
+        style={{
+          ...style,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: COLOR.paperDark,
+        }}
+      >
+        <Icon size={40} strokeWidth={1.2} color={COLOR.muted} />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setBroken(true)}
+      className={className}
+      style={{ ...style, objectFit: "cover" }}
+      loading="lazy"
+    />
+  );
+}
+
+function CatalogRule({ style }) {
+  return <div style={{ height: 1, background: COLOR.rule, width: "100%", ...style }} />;
+}
+
+/* ---------------------------------------------------------
+   Product card
+--------------------------------------------------------- */
+function ProductCard({ product, onOpen, onAdd }) {
+  const [added, setAdded] = useState(false);
+  return (
+    <div
+      className="flex flex-col"
+      style={{ cursor: "pointer" }}
+    >
+      <div
+        onClick={() => onOpen(product)}
+        style={{ position: "relative", overflow: "hidden", background: COLOR.paperDark, aspectRatio: "4 / 5" }}
+      >
+        <Media
+          src={product.image}
+          alt={product.name}
+          category={product.category}
+          style={{ width: "100%", height: "100%", transition: "transform 0.5s ease" }}
+          className="product-card-media"
+        />
+        <div style={{ position: "absolute", top: 10, left: 10 }}>
+          <span
+            style={{
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: 11,
+              letterSpacing: "0.06em",
+              background: COLOR.paper,
+              color: COLOR.muted,
+              padding: "3px 8px",
+            }}
+          >
+            {product.id}
+          </span>
+        </div>
+        {product.featured && (
+          <div style={{ position: "absolute", top: 10, right: 10 }}>
+            <Stamp>Featured</Stamp>
+          </div>
+        )}
+      </div>
+      <div style={{ paddingTop: 12 }}>
+        <div className="flex items-start justify-between" style={{ gap: 8 }}>
+          <h3
+            onClick={() => onOpen(product)}
+            style={{
+              fontFamily: "'Fraunces', serif",
+              fontSize: 17,
+              fontWeight: 500,
+              color: COLOR.text,
+              lineHeight: 1.25,
+              margin: 0,
+            }}
+          >
+            {product.name}
+          </h3>
+        </div>
+        <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: COLOR.muted, margin: "4px 0 10px", lineHeight: 1.45 }}>
+          {product.desc}
+        </p>
+        <div className="flex items-center justify-between">
+          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: COLOR.text }}>
+            {formatPrice(product.price)}
+          </span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAdd(product);
+              setAdded(true);
+              setTimeout(() => setAdded(false), 1200);
+            }}
+            style={{
+              fontFamily: "'Work Sans', sans-serif",
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              background: added ? COLOR.moss : COLOR.ink,
+              color: COLOR.white,
+              border: "none",
+              padding: "9px 14px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              transition: "background 0.2s ease",
+            }}
+          >
+            {added ? <Check size={14} /> : null}
+            {added ? "Added" : "Add to Cart"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------
+   Header / Navigation
+--------------------------------------------------------- */
+function Header({ nav, cartCount, onNav, onOpenCart, search, setSearch, onSearchSubmit }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const links = Object.keys(CATEGORY_META);
+
+  return (
+    <>
+      <div style={{ background: COLOR.ink, color: COLOR.paper }}>
+        <div
+          className="mx-auto"
+          style={{ maxWidth: 1180, padding: "7px 20px", display: "flex", justifyContent: "space-between" }}
+        >
+          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: "0.04em" }}>
+            Free shipping on orders over $150
+          </span>
+          <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: "0.04em" }} className="hidden sm:inline">
+            Est. since the back room of a hardware shop
+          </span>
+        </div>
+      </div>
+
+      <header style={{ background: COLOR.paper, borderBottom: `1px solid ${COLOR.rule}`, position: "sticky", top: 0, zIndex: 40 }}>
+        <div className="mx-auto flex items-center justify-between" style={{ maxWidth: 1180, padding: "16px 20px" }}>
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="md:hidden"
+            style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}
+            aria-label="Open menu"
+          >
+            <Menu size={22} color={COLOR.text} />
+          </button>
+
+          <button
+            onClick={() => onNav({ page: "home" })}
+            style={{
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 600,
+              fontSize: 22,
+              letterSpacing: "0.01em",
+              color: COLOR.text,
+            }}
+          >
+            STOCKROOM
+          </button>
+
+          <nav className="hidden md:flex" style={{ gap: 26 }}>
+            {links.map((l) => (
+              <button
+                key={l}
+                onClick={() => onNav({ page: "category", category: l })}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  letterSpacing: "0.03em",
+                  textTransform: "uppercase",
+                  color: nav.category === l ? COLOR.ochreDark : COLOR.text,
+                }}
+              >
+                {l}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center" style={{ gap: 16 }}>
+            <button
+              onClick={() => setSearchOpen((s) => !s)}
+              style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}
+              aria-label="Search"
+            >
+              <Search size={20} color={COLOR.text} />
+            </button>
+            <button
+              onClick={onOpenCart}
+              style={{ background: "none", border: "none", cursor: "pointer", position: "relative", padding: 4 }}
+              aria-label="Open cart"
+            >
+              <ShoppingBag size={20} color={COLOR.text} />
+              {cartCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -4,
+                    right: -6,
+                    background: COLOR.ochre,
+                    color: COLOR.white,
+                    fontFamily: "'IBM Plex Mono', monospace",
+                    fontSize: 10,
+                    borderRadius: 999,
+                    width: 17,
+                    height: 17,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {searchOpen && (
+          <div style={{ borderTop: `1px solid ${COLOR.rule}`, background: COLOR.white }}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSearchSubmit();
+                setSearchOpen(false);
+              }}
+              className="mx-auto flex items-center"
+              style={{ maxWidth: 1180, padding: "12px 20px", gap: 10 }}
+            >
+              <Search size={16} color={COLOR.muted} />
+              <input
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search the catalog — “oak”, “wool”, “camera”…"
+                style={{
+                  flex: 1,
+                  border: "none",
+                  outline: "none",
+                  background: "transparent",
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 14,
+                  color: COLOR.text,
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.03em",
+                  background: COLOR.ink,
+                  color: COLOR.white,
+                  border: "none",
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                }}
+              >
+                Search
+              </button>
+            </form>
+          </div>
+        )}
+      </header>
+
+      {/* Mobile overlay menu */}
+      {mobileOpen && (
+        <div style={{ position: "fixed", inset: 0, background: COLOR.paper, zIndex: 50, overflowY: "auto" }}>
+          <div className="flex items-center justify-between" style={{ padding: "16px 20px", borderBottom: `1px solid ${COLOR.rule}` }}>
+            <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 20 }}>STOCKROOM</span>
+            <button onClick={() => setMobileOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }} aria-label="Close menu">
+              <X size={24} color={COLOR.text} />
+            </button>
+          </div>
+          <div style={{ padding: "10px 20px" }}>
+            {links.map((l) => {
+              const meta = CATEGORY_META[l];
+              return (
+                <button
+                  key={l}
+                  onClick={() => {
+                    onNav({ page: "category", category: l });
+                    setMobileOpen(false);
+                  }}
+                  className="flex items-center justify-between w-full"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    borderBottom: `1px solid ${COLOR.rule}`,
+                    padding: "18px 0",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ fontFamily: "'Fraunces', serif", fontSize: 22, color: COLOR.text }}>{l}</span>
+                  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: COLOR.muted }}>
+                    {meta.code}/05
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              onClick={() => {
+                onNav({ page: "home" });
+                setMobileOpen(false);
+              }}
+              style={{
+                marginTop: 18,
+                fontFamily: "'Work Sans', sans-serif",
+                fontSize: 13,
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+                background: "none",
+                border: `1px solid ${COLOR.ink}`,
+                padding: "10px 16px",
+                cursor: "pointer",
+              }}
+            >
+              Back to homepage
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------
+   Hero
+--------------------------------------------------------- */
+function Hero({ onNav, onOpenProduct }) {
+  const feature = PRODUCTS.find((p) => p.id === "E-001");
+  return (
+    <section style={{ background: COLOR.paper }}>
+      <div
+        className="mx-auto grid grid-cols-1 md:grid-cols-2 items-center"
+        style={{ maxWidth: 1180, padding: "48px 20px 64px", gap: 40 }}
+      >
+        <div>
+          <Stamp>Lot 001 &middot; New arrivals</Stamp>
+          <h1
+            style={{
+              fontFamily: "'Fraunces', serif",
+              fontStyle: "italic",
+              fontWeight: 500,
+              fontSize: "clamp(34px, 5vw, 56px)",
+              lineHeight: 1.05,
+              color: COLOR.text,
+              margin: "18px 0 20px",
+            }}
+          >
+            Everything worth keeping.
+          </h1>
+          <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 16, color: COLOR.muted, lineHeight: 1.6, maxWidth: 440, margin: "0 0 28px" }}>
+            A general store organized like a catalog — five departments, one
+            standard of make. Every piece is numbered, priced plainly, and
+            built to outlast the season it arrived in.
+          </p>
+          <div className="flex items-center" style={{ gap: 16 }}>
+            <button
+              onClick={() => onNav({ page: "category", category: "Electronics" })}
+              style={{
+                fontFamily: "'Work Sans', sans-serif",
+                fontSize: 13,
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+                background: COLOR.ink,
+                color: COLOR.white,
+                border: "none",
+                padding: "14px 22px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              Browse the catalog <ArrowRight size={15} />
+            </button>
+            <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: COLOR.muted }}>
+              {PRODUCTS.length} items in stock
+            </span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenProduct(feature)}
+          style={{ position: "relative", cursor: "pointer" }}
+        >
+          <div style={{ position: "relative", aspectRatio: "4 / 5", overflow: "hidden", background: COLOR.paperDark }}>
+            <Media src={feature.image} alt={feature.name} category={feature.category} style={{ width: "100%", height: "100%" }} />
+          </div>
+          <div
+            style={{
+              position: "absolute",
+              bottom: -18,
+              left: -18,
+              background: COLOR.white,
+              border: `1px solid ${COLOR.rule}`,
+              padding: "14px 18px",
+              display: "none",
+            }}
+            className="sm:block"
+          >
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: COLOR.muted, marginBottom: 4 }}>
+              {feature.id}
+            </div>
+            <div style={{ fontFamily: "'Fraunces', serif", fontSize: 16, color: COLOR.text, marginBottom: 2 }}>
+              {feature.name}
+            </div>
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: COLOR.ochreDark }}>
+              {formatPrice(feature.price)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------
+   Category tiles (homepage)
+--------------------------------------------------------- */
+function CategoryTiles({ onNav }) {
+  return (
+    <section style={{ background: COLOR.white, padding: "60px 20px" }}>
+      <div className="mx-auto" style={{ maxWidth: 1180 }}>
+        <div className="flex items-end justify-between" style={{ marginBottom: 28 }}>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 26, fontWeight: 500, color: COLOR.text, margin: 0 }}>
+            Departments
+          </h2>
+          <CatalogRule style={{ flex: 1, marginLeft: 20, marginBottom: 10 }} />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-5" style={{ gap: 14 }}>
+          {Object.entries(CATEGORY_META).map(([name, meta]) => (
+            <button
+              key={name}
+              onClick={() => onNav({ page: "category", category: name })}
+              style={{ background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left" }}
+            >
+              <div style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", background: COLOR.paperDark }}>
+                <Media src={meta.image} alt={name} category={name} style={{ width: "100%", height: "100%" }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "linear-gradient(to top, rgba(30,42,42,0.72), rgba(30,42,42,0) 55%)",
+                  }}
+                />
+                <div style={{ position: "absolute", bottom: 12, left: 12, right: 12 }}>
+                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, color: COLOR.paper, opacity: 0.8 }}>
+                    {meta.code} / DEPT
+                  </div>
+                  <div style={{ fontFamily: "'Fraunces', serif", fontSize: 18, color: COLOR.white }}>{name}</div>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------
+   Featured grid (homepage)
+--------------------------------------------------------- */
+function FeaturedGrid({ onOpen, onAdd }) {
+  const featured = PRODUCTS.filter((p) => p.featured);
+  return (
+    <section style={{ background: COLOR.paper, padding: "60px 20px 70px" }}>
+      <div className="mx-auto" style={{ maxWidth: 1180 }}>
+        <div className="flex items-end justify-between" style={{ marginBottom: 28 }}>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 26, fontWeight: 500, color: COLOR.text, margin: 0 }}>
+            Featured this season
+          </h2>
+          <CatalogRule style={{ flex: 1, marginLeft: 20, marginBottom: 10 }} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4" style={{ gap: 28 }}>
+          {featured.map((p) => (
+            <ProductCard key={p.id} product={p} onOpen={onOpen} onAdd={onAdd} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------
+   Category / search results page
+--------------------------------------------------------- */
+function ProductListPage({ title, subtitle, code, products, onOpen, onAdd, onNav }) {
+  const [sort, setSort] = useState("default");
+
+  const sorted = useMemo(() => {
+    const arr = [...products];
+    if (sort === "price-asc") arr.sort((a, b) => a.price - b.price);
+    if (sort === "price-desc") arr.sort((a, b) => b.price - a.price);
+    if (sort === "name") arr.sort((a, b) => a.name.localeCompare(b.name));
+    return arr;
+  }, [products, sort]);
+
+  return (
+    <section style={{ background: COLOR.paper, minHeight: "60vh", padding: "40px 20px 70px" }}>
+      <div className="mx-auto" style={{ maxWidth: 1180 }}>
+        <button
+          onClick={() => onNav({ page: "home" })}
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontFamily: "'Work Sans', sans-serif",
+            fontSize: 13,
+            color: COLOR.muted,
+            padding: 0,
+            marginBottom: 20,
+          }}
+        >
+          <ChevronLeft size={15} /> Home
+        </button>
+
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between" style={{ marginBottom: 30, gap: 16 }}>
+          <div>
+            {code && (
+              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: COLOR.ochreDark, marginBottom: 6 }}>
+                DEPT. {code}
+              </div>
+            )}
+            <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: 34, fontWeight: 500, color: COLOR.text, margin: "0 0 6px" }}>
+              {title}
+            </h1>
+            {subtitle && (
+              <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 14, color: COLOR.muted, margin: 0 }}>{subtitle}</p>
+            )}
+          </div>
+
+          <div className="flex items-center" style={{ gap: 10 }}>
+            <span style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, color: COLOR.muted, textTransform: "uppercase", letterSpacing: "0.03em" }}>
+              Sort
+            </span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              style={{
+                fontFamily: "'Work Sans', sans-serif",
+                fontSize: 13,
+                border: `1px solid ${COLOR.rule}`,
+                background: COLOR.white,
+                padding: "8px 10px",
+                color: COLOR.text,
+              }}
+            >
+              <option value="default">Catalog order</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="name">Name: A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <CatalogRule style={{ marginBottom: 30 }} />
+
+        {sorted.length === 0 ? (
+          <div style={{ padding: "60px 0", textAlign: "center" }}>
+            <p style={{ fontFamily: "'Fraunces', serif", fontSize: 20, color: COLOR.text, marginBottom: 8 }}>
+              Nothing matches that search.
+            </p>
+            <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 14, color: COLOR.muted }}>
+              Try a broader term, or browse a department from the menu above.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3" style={{ gap: 28 }}>
+            {sorted.map((p) => (
+              <ProductCard key={p.id} product={p} onOpen={onOpen} onAdd={onAdd} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------
+   Product detail page
+--------------------------------------------------------- */
+function ProductDetail({ product, onNav, onAdd, onOpen }) {
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const related = PRODUCTS.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+
+  useEffect(() => {
+    setQty(1);
+    setAdded(false);
+  }, [product.id]);
+
+  return (
+    <section style={{ background: COLOR.paper, padding: "36px 20px 80px" }}>
+      <div className="mx-auto" style={{ maxWidth: 1180 }}>
+        <div className="flex items-center" style={{ gap: 6, fontFamily: "'Work Sans', sans-serif", fontSize: 12, color: COLOR.muted, marginBottom: 26, flexWrap: "wrap" }}>
+          <button onClick={() => onNav({ page: "home" })} style={{ background: "none", border: "none", cursor: "pointer", color: COLOR.muted, padding: 0 }}>Home</button>
+          <ChevronRight size={12} />
+          <button onClick={() => onNav({ page: "category", category: product.category })} style={{ background: "none", border: "none", cursor: "pointer", color: COLOR.muted, padding: 0 }}>{product.category}</button>
+          <ChevronRight size={12} />
+          <span style={{ color: COLOR.text }}>{product.name}</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 50 }}>
+          <div style={{ position: "relative", aspectRatio: "4 / 5", overflow: "hidden", background: COLOR.paperDark }}>
+            <Media src={product.image} alt={product.name} category={product.category} style={{ width: "100%", height: "100%" }} />
+            <div style={{ position: "absolute", top: 14, left: 14 }}>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, background: COLOR.paper, color: COLOR.muted, padding: "4px 10px" }}>
+                {product.id}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: 32, fontWeight: 500, color: COLOR.text, margin: "0 0 10px", lineHeight: 1.15 }}>
+              {product.name}
+            </h1>
+            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 22, color: COLOR.ochreDark, marginBottom: 18 }}>
+              {formatPrice(product.price)}
+            </div>
+            <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 15, color: COLOR.muted, lineHeight: 1.65, marginBottom: 22 }}>
+              {product.desc}
+            </p>
+
+            <CatalogRule style={{ marginBottom: 18 }} />
+
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", color: COLOR.text, fontWeight: 600, marginBottom: 10 }}>
+                Details
+              </div>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                {product.details.map((d, i) => (
+                  <li
+                    key={i}
+                    style={{
+                      fontFamily: "'Work Sans', sans-serif",
+                      fontSize: 14,
+                      color: COLOR.muted,
+                      padding: "9px 0",
+                      borderTop: i === 0 ? "none" : `1px solid ${COLOR.rule}`,
+                      display: "flex",
+                      gap: 10,
+                    }}
+                  >
+                    <span style={{ color: COLOR.ochreDark }}>—</span> {d}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex items-center" style={{ gap: 16, marginBottom: 16 }}>
+              <div className="flex items-center" style={{ border: `1px solid ${COLOR.rule}` }}>
+                <button
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  style={{ background: "none", border: "none", padding: "10px 14px", cursor: "pointer" }}
+                  aria-label="Decrease quantity"
+                >
+                  <Minus size={14} />
+                </button>
+                <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, width: 28, textAlign: "center" }}>{qty}</span>
+                <button
+                  onClick={() => setQty((q) => q + 1)}
+                  style={{ background: "none", border: "none", padding: "10px 14px", cursor: "pointer" }}
+                  aria-label="Increase quantity"
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+              <button
+                onClick={() => {
+                  onAdd(product, qty);
+                  setAdded(true);
+                  setTimeout(() => setAdded(false), 1600);
+                }}
+                style={{
+                  flex: 1,
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  background: added ? COLOR.moss : COLOR.ink,
+                  color: COLOR.white,
+                  border: "none",
+                  padding: "14px 20px",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  transition: "background 0.2s ease",
+                }}
+              >
+                {added ? <Check size={15} /> : <ShoppingBag size={15} />}
+                {added ? "Added to cart" : "Add to Cart"}
+              </button>
+            </div>
+            <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, color: COLOR.muted }}>
+              Ships in 2–4 business days. Returns accepted within 30 days.
+            </p>
+          </div>
+        </div>
+
+        {related.length > 0 && (
+          <div style={{ marginTop: 70 }}>
+            <div className="flex items-end justify-between" style={{ marginBottom: 24 }}>
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 500, color: COLOR.text, margin: 0 }}>
+                More from {product.category}
+              </h2>
+              <CatalogRule style={{ flex: 1, marginLeft: 20, marginBottom: 8 }} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4" style={{ gap: 28 }}>
+              {related.map((p) => (
+                <ProductCard key={p.id} product={p} onOpen={onOpen} onAdd={(prod) => onAdd(prod, 1)} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------
+   Cart drawer
+--------------------------------------------------------- */
+function CartDrawer({ open, onClose, cart, products, onQty, onRemove, onNav }) {
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  const items = cart
+    .map((c) => ({ ...c, product: products.find((p) => p.id === c.id) }))
+    .filter((c) => c.product);
+  const subtotal = items.reduce((sum, i) => sum + i.product.price * i.qty, 0);
+
+  if (!open) return null;
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 60 }}>
+      <div
+        onClick={onClose}
+        style={{ position: "absolute", inset: 0, background: "rgba(30,42,42,0.45)" }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          right: 0,
+          height: "100%",
+          width: "100%",
+          maxWidth: 420,
+          background: COLOR.white,
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "-8px 0 30px rgba(0,0,0,0.15)",
+        }}
+      >
+        <div className="flex items-center justify-between" style={{ padding: "20px 22px", borderBottom: `1px solid ${COLOR.rule}` }}>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 20, margin: 0, color: COLOR.text }}>
+            Your Cart {items.length > 0 && <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: COLOR.muted }}>({items.length})</span>}
+          </h2>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer" }} aria-label="Close cart">
+            <X size={22} color={COLOR.text} />
+          </button>
+        </div>
+
+        <div style={{ flex: 1, overflowY: "auto", padding: "10px 22px" }}>
+          {items.length === 0 ? (
+            <div style={{ padding: "50px 0", textAlign: "center" }}>
+              <ShoppingBag size={30} color={COLOR.muted} style={{ margin: "0 auto 12px" }} />
+              <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 14, color: COLOR.muted }}>
+                Your cart is empty. Go find something worth keeping.
+              </p>
+            </div>
+          ) : (
+            items.map((item) => (
+              <div key={item.id} className="flex" style={{ gap: 14, padding: "16px 0", borderBottom: `1px solid ${COLOR.rule}` }}>
+                <div style={{ width: 72, height: 90, flexShrink: 0, background: COLOR.paperDark, overflow: "hidden" }}>
+                  <Media src={item.product.image} alt={item.product.name} category={item.product.category} style={{ width: "100%", height: "100%" }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="flex items-start justify-between" style={{ gap: 8 }}>
+                    <div>
+                      <div style={{ fontFamily: "'Fraunces', serif", fontSize: 15, color: COLOR.text }}>{item.product.name}</div>
+                      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: COLOR.muted, marginTop: 2 }}>{item.id}</div>
+                    </div>
+                    <button onClick={() => onRemove(item.id)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0 }} aria-label="Remove item">
+                      <X size={15} color={COLOR.muted} />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between" style={{ marginTop: 10 }}>
+                    <div className="flex items-center" style={{ border: `1px solid ${COLOR.rule}` }}>
+                      <button onClick={() => onQty(item.id, Math.max(1, item.qty - 1))} style={{ background: "none", border: "none", padding: "5px 9px", cursor: "pointer" }} aria-label="Decrease quantity">
+                        <Minus size={12} />
+                      </button>
+                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, width: 22, textAlign: "center" }}>{item.qty}</span>
+                      <button onClick={() => onQty(item.id, item.qty + 1)} style={{ background: "none", border: "none", padding: "5px 9px", cursor: "pointer" }} aria-label="Increase quantity">
+                        <Plus size={12} />
+                      </button>
+                    </div>
+                    <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, color: COLOR.text }}>
+                      {formatPrice(item.product.price * item.qty)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {items.length > 0 && (
+          <div style={{ padding: "18px 22px", borderTop: `1px solid ${COLOR.rule}` }}>
+            <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
+              <span style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: COLOR.muted, textTransform: "uppercase", letterSpacing: "0.03em" }}>Subtotal</span>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 18, color: COLOR.text }}>{formatPrice(subtotal)}</span>
+            </div>
+            {checkingOut ? (
+              <div style={{ background: COLOR.paperDark, padding: "14px 16px", fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: COLOR.text, lineHeight: 1.5 }}>
+                This is a demo storefront — checkout isn't connected to real payment
+                processing. In a live build, this is where shipping and payment would go.
+              </div>
+            ) : (
+              <button
+                onClick={() => setCheckingOut(true)}
+                style={{
+                  width: "100%",
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  background: COLOR.ink,
+                  color: COLOR.white,
+                  border: "none",
+                  padding: "15px 20px",
+                  cursor: "pointer",
+                }}
+              >
+                Proceed to Checkout
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------
+   Footer
+--------------------------------------------------------- */
+function Footer({ onNav }) {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  return (
+    <footer style={{ background: COLOR.ink, color: COLOR.paper, padding: "60px 20px 30px" }}>
+      <div className="mx-auto grid grid-cols-1 md:grid-cols-4" style={{ maxWidth: 1180, gap: 40, marginBottom: 40 }}>
+        <div>
+          <div style={{ fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, marginBottom: 10 }}>STOCKROOM</div>
+          <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: "#B9C2BA", lineHeight: 1.6, maxWidth: 260 }}>
+            A general store, carefully kept — five departments of goods made to last past this season.
+          </p>
+        </div>
+
+        <div>
+          <div style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 600, marginBottom: 14 }}>
+            Departments
+          </div>
+          {Object.keys(CATEGORY_META).map((c) => (
+            <button
+              key={c}
+              onClick={() => onNav({ page: "category", category: c })}
+              style={{ display: "block", background: "none", border: "none", cursor: "pointer", color: "#B9C2BA", fontFamily: "'Work Sans', sans-serif", fontSize: 13, padding: "5px 0" }}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <div>
+          <div style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 600, marginBottom: 14 }}>
+            Contact
+          </div>
+          <div className="flex items-start" style={{ gap: 8, marginBottom: 10 }}>
+            <MapPin size={15} style={{ marginTop: 2, flexShrink: 0 }} />
+            <span style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: "#B9C2BA" }}>412 Foundry Lane, Unit 3<br />Providence, RI 02903</span>
+          </div>
+          <div className="flex items-center" style={{ gap: 8, marginBottom: 10 }}>
+            <Mail size={15} />
+            <span style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: "#B9C2BA" }}>hello@stockroom.shop</span>
+          </div>
+          <div className="flex items-center" style={{ gap: 8, marginBottom: 14 }}>
+            <Phone size={15} />
+            <span style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: "#B9C2BA" }}>(401) 555-0148</span>
+          </div>
+          <div className="flex items-center" style={{ gap: 14 }}>
+            <Instagram size={17} style={{ cursor: "pointer" }} />
+            <Twitter size={17} style={{ cursor: "pointer" }} />
+            <Facebook size={17} style={{ cursor: "pointer" }} />
+          </div>
+        </div>
+
+        <div>
+          <div style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 600, marginBottom: 14 }}>
+            Join the mailing list
+          </div>
+          <p style={{ fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: "#B9C2BA", marginBottom: 12, lineHeight: 1.5 }}>
+            One email a month — new arrivals and restocks, nothing else.
+          </p>
+          {subscribed ? (
+            <div className="flex items-center" style={{ gap: 8, fontFamily: "'Work Sans', sans-serif", fontSize: 13, color: COLOR.paper }}>
+              <Check size={15} color="#8BA37E" /> Subscribed — welcome in.
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (email.trim()) setSubscribed(true);
+              }}
+              className="flex"
+              style={{ borderBottom: "1px solid #46534F" }}
+            >
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@email.com"
+                style={{
+                  flex: 1,
+                  background: "transparent",
+                  border: "none",
+                  outline: "none",
+                  color: COLOR.paper,
+                  fontFamily: "'Work Sans', sans-serif",
+                  fontSize: 13,
+                  padding: "8px 0",
+                }}
+              />
+              <button
+                type="submit"
+                style={{ background: "none", border: "none", cursor: "pointer", color: COLOR.paper, padding: "8px 4px" }}
+                aria-label="Subscribe"
+              >
+                <ArrowRight size={17} />
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-auto flex flex-col sm:flex-row items-center justify-between" style={{ maxWidth: 1180, borderTop: "1px solid #37423F", paddingTop: 20, gap: 10 }}>
+        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "#8B948F" }}>
+          &copy; {new Date().getFullYear()} Stockroom General Co. All rights reserved.
+        </span>
+        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: "#8B948F" }}>
+          Demo storefront — not a real store.
+        </span>
+      </div>
+    </footer>
+  );
+}
+
+/* ---------------------------------------------------------
+   App shell
+--------------------------------------------------------- */
+export default function App() {
+  const [nav, setNav] = useState({ page: "home" });
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [nav]);
+
+  const handleNav = (next) => setNav(next);
+
+  const handleOpenProduct = (product) => setNav({ page: "product", productId: product.id });
+
+  const handleAdd = (product, qty = 1) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === product.id);
+      if (existing) {
+        return prev.map((c) => (c.id === product.id ? { ...c, qty: c.qty + qty } : c));
+      }
+      return [...prev, { id: product.id, qty }];
+    });
+  };
+
+  const handleQty = (id, qty) => setCart((prev) => prev.map((c) => (c.id === id ? { ...c, qty } : c)));
+  const handleRemove = (id) => setCart((prev) => prev.filter((c) => c.id !== id));
+
+  const handleSearchSubmit = () => {
+    setSearchQuery(search);
+    setNav({ page: "search" });
+  };
+
+  const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
+
+  let content;
+  if (nav.page === "home") {
+    content = (
+      <>
+        <Hero onNav={handleNav} onOpenProduct={handleOpenProduct} />
+        <CategoryTiles onNav={handleNav} />
+        <FeaturedGrid onOpen={handleOpenProduct} onAdd={handleAdd} />
+      </>
+    );
+  } else if (nav.page === "category") {
+    const meta = CATEGORY_META[nav.category];
+    content = (
+      <ProductListPage
+        title={nav.category}
+        subtitle={meta?.blurb}
+        code={meta?.code}
+        products={PRODUCTS.filter((p) => p.category === nav.category)}
+        onOpen={handleOpenProduct}
+        onAdd={handleAdd}
+        onNav={handleNav}
+      />
+    );
+  } else if (nav.page === "search") {
+    const q = searchQuery.trim().toLowerCase();
+    const results = q
+      ? PRODUCTS.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.desc.toLowerCase().includes(q)
+        )
+      : [];
+    content = (
+      <ProductListPage
+        title={`Results for “${searchQuery}”`}
+        subtitle={`${results.length} item${results.length === 1 ? "" : "s"} found`}
+        products={results}
+        onOpen={handleOpenProduct}
+        onAdd={handleAdd}
+        onNav={handleNav}
+      />
+    );
+  } else if (nav.page === "product") {
+    const product = PRODUCTS.find((p) => p.id === nav.productId);
+    content = product ? (
+      <ProductDetail product={product} onNav={handleNav} onAdd={handleAdd} onOpen={handleOpenProduct} />
+    ) : (
+      <div style={{ padding: 80, textAlign: "center", fontFamily: "'Work Sans', sans-serif" }}>Product not found.</div>
+    );
+  }
+
+  return (
+    <div style={{ background: COLOR.paper, minHeight: "100vh" }}>
+      <style>{FONTS}{`
+        * { box-sizing: border-box; }
+        body { margin: 0; }
+        button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+          outline: 2px solid ${COLOR.ochre};
+          outline-offset: 2px;
+        }
+        .product-card-media:hover { transform: scale(1.04); }
+        @media (prefers-reduced-motion: reduce) {
+          * { transition: none !important; animation: none !important; }
+        }
+      `}</style>
+      <Header
+        nav={nav}
+        cartCount={cartCount}
+        onNav={handleNav}
+        onOpenCart={() => setCartOpen(true)}
+        search={search}
+        setSearch={setSearch}
+        onSearchSubmit={handleSearchSubmit}
+      />
+      {content}
+      <Footer onNav={handleNav} />
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        cart={cart}
+        products={PRODUCTS}
+        onQty={handleQty}
+        onRemove={handleRemove}
+        onNav={handleNav}
+      />
+    </div>
+  );
+}
